@@ -1,0 +1,135 @@
+# The Averato payment system's core, as the installer runs it: a development chain (or your own), the Sophia compiler,
+# the contracts' deployment (one-shot), the gateway, and the Ledger with PostgreSQL. Secrets come from state/secrets.env.
+name: ${AVERATO_PROJECT:-averato}
+services:
+  devnet:
+    image: ${AVER_NODE_IMAGE:-aeternity/aeternity:v7.3.0}
+    profiles: [devnet]
+    command: ["bin/aeternity", "console", "-noinput"]
+    volumes:
+      - ${AVERATO_STATE}/devnet/aeternity.yaml:/home/aeternity/node/aeternity.yaml:ro
+      - devnetdata:/home/aeternity/node/data
+    restart: unless-stopped
+  compiler:
+    image: ${AVER_COMPILER_IMAGE:-aeternity/aesophia_http:v8.0.0}
+    restart: unless-stopped
+  postgres:
+    image: postgres:16
+    environment: { POSTGRES_USER: averato, POSTGRES_PASSWORD: "${DB_PASSWORD}" }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    restart: unless-stopped
+  deploy:
+    image: averato-gateway
+    profiles: [deploy]
+    command: ["node", "src/deploy.mjs"]
+    environment:
+      AVER_NODE_URL: ${AVER_NODE_URL:-http://devnet:3013}
+      AVER_COMPILER_URL: http://compiler:3080
+      AVER_FUNDER_KEY: ${AVER_FUNDER_KEY:-}
+      AVER_OUT: /keys
+      AVER_ADMIN_MODE: ${AVER_ADMIN_MODE:-key}
+      AVER_FUND: ${AVER_FUND:-10}
+    user: "${AVERATO_UID}"
+    volumes: ["${AVERATO_STATE}/gateway:/keys"]
+  gateway:
+    image: averato-gateway
+    environment:
+      GATEWAY_LISTEN: 0.0.0.0:8140
+      GATEWAY_TOKEN: ${AVER_GATEWAY_TOKEN}
+      AVER_NODE_URL: ${AVER_NODE_URL:-http://devnet:3013}
+      AVER_COMPILER_URL: http://compiler:3080
+      GATEWAY_DEPLOYMENT: /keys/deployment.json
+      GATEWAY_SYSTEM_KEYS: /keys/system-keys.json
+      GATEWAY_KEYSTORE: /keys/keystore.json
+      GATEWAY_FINAL_DEPTH: ${GATEWAY_FINAL_DEPTH:-0}
+    user: "${AVERATO_UID}"
+    volumes: ["${AVERATO_STATE}/gateway:/keys"]
+    restart: unless-stopped
+  ledger:
+    image: averato-ledger
+    depends_on: [postgres, gateway]
+    environment:
+      DB_HOST: postgres
+      DB_NAME: averato_ledger
+      DB_USER: averato
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      AVER_GATEWAY_URL: http://gateway:8140
+      AVER_GATEWAY_TOKEN: ${AVER_GATEWAY_TOKEN}
+      LEDGER_PAYMENTS_URL: ""
+    ports: ["127.0.0.1:${LEDGER_PORT:-8783}:8783"]
+    restart: unless-stopped
+  # ---- optional parts (./install.sh --with energy,pos,support) ----------------------------------------------------
+  tool:
+    image: averato-gateway
+    profiles: [tool]
+    working_dir: /app/gateway
+    environment: { LEDGER_URL: http://ledger:8783, JWT_SECRET: "${JWT_SECRET}" }
+    user: "${AVERATO_UID}"
+    volumes:
+      - ./tools/setup-parts.mjs:/app/gateway/installer/setup-parts.mjs:ro
+      - ${AVERATO_STATE}:/state
+  energy-meter:
+    image: averato-energy
+    profiles: [energy]
+    command: ["node", "meter/meter.mjs"]
+    environment: { METER_PORT: "8801", METER_STATE: /state/meter.json, ENERGY_SHARED: /state/shared, LEDGER_URL: http://ledger:8783, JWT_SECRET: "${JWT_SECRET}" }
+    user: "${AVERATO_UID}"
+    volumes: ["${AVERATO_STATE}/energy:/state"]
+    depends_on: [ledger]
+    restart: unless-stopped
+  energy-dashboard:
+    image: averato-energy
+    profiles: [energy]
+    command: ["node", "dashboard/server.mjs"]
+    environment:
+      DASHBOARD_PORT: "8802"
+      DASHBOARD_STATE: /state/dashboard.json
+      DASHBOARD_PASSWORD_FILE: /state/dashboard.password
+      ENERGY_SHARED: /state/shared
+      METER_URL: http://energy-meter:8801
+      LEDGER_URL: http://ledger:8783
+      JWT_SECRET: "${JWT_SECRET}"
+    user: "${AVERATO_UID}"
+    volumes: ["${AVERATO_STATE}/energy:/state"]
+    ports: ["127.0.0.1:${DASHBOARD_PORT:-8802}:8802"]
+    depends_on: [energy-meter]
+    restart: unless-stopped
+  energy-desk:
+    image: averato-energy
+    profiles: [energy]
+    command: ["node", "desk/server.mjs"]
+    environment: { HOST: 0.0.0.0, PORT: "8803", LEDGER_URL: http://ledger:8783, NETWORK: "development", COOKIE_SECURE: "0" }
+    ports: ["127.0.0.1:${DESK_PORT:-8803}:8803"]
+    depends_on: [ledger]
+    restart: unless-stopped
+  pos:
+    image: averato-pos
+    profiles: [pos]
+    environment:
+      LEDGER_URL: http://ledger:8783
+      PAY_PAGE: ${PAY_PAGE:-http://127.0.0.1:8103/pay}
+      MERCHANT_KEY_FILE: /state/merchant-key
+      DATA_DIR: /state/data
+      NETWORK: "development"
+    user: "${AVERATO_UID}"
+    volumes: ["${AVERATO_STATE}/pos:/state"]
+    ports: ["127.0.0.1:${POS_PORT:-8795}:8795"]
+    depends_on: [ledger]
+    restart: unless-stopped
+  support-bridge:
+    image: averato-support
+    profiles: [support]
+    environment:
+      LEDGER_URL: http://ledger:8783
+      SUPPORT_KEY_FILE: /state/support-key
+      EAGENT_URL: ${EAGENT_URL:-}
+      EAGENT_TOKEN_FILE: /state/eagent-token
+      INSTANCE: ${EAGENT_INSTANCE:-averato-support}
+    user: "${AVERATO_UID}"
+    volumes: ["${AVERATO_STATE}/support:/state"]
+    depends_on: [ledger]
+    restart: unless-stopped
+volumes:
+  pgdata:
+  devnetdata:
