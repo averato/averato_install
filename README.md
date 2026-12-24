@@ -57,7 +57,7 @@ system needs:
 | `energy` | the meter service (simulated meters that sign every hour), the producer's dashboard, the energy desk for producers and traders | dashboard `127.0.0.1:8802` (password in `state/energy/dashboard.password`), desk `127.0.0.1:8803` |
 | `pos` | a demo shop (its owner's wallet, the company) and its till, with a merchant key made for it | `127.0.0.1:8795`; the shop in `state/pos/shop.json` (0600) |
 | `support` | the support bridge between the Ledger's support queue and an eAgent instance of your own | needs `EAGENT_URL` and `EAGENT_TOKEN_FILE`; skipped without them |
-| `messenger` | the Averato Messenger: the phone app and its server, signing in against this Ledger | `127.0.0.1:8103`, in a browser on this machine (no map files needed) |
+| `messenger` | the Averato Messenger: the phone app and its server, signing in against this Ledger | `127.0.0.1:8103`, in a browser on this machine (no map files needed). The map's Radiation layer appears only where a [radiation monitor](https://github.com/quanterall/radiation_monitor) answers at `/radmon/`; this installation does not add one |
 
 The ports can be changed with `DASHBOARD_PORT`, `DESK_PORT`, `POS_PORT` and `MESSENGER_PORT`.
 
