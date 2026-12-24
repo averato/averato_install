@@ -12,7 +12,8 @@ git clone https://github.com/averato/averato_install && cd averato_install
 What it installs, in order:
 
 1. **The sources:** averato_ledger, averato_gateway and averato_contracts (and the parts you choose) from
-   github.com/averato, **at the commits this installer was tested with**, so every installation is the same. Override
+   github.com/averato, **at the commits this installer was tested with** (all of them together, last on 24 Dec 2026),
+   so every installation is the same. Its CI installs everything from GitHub on every change and every Monday. Override
    with `REF_LEDGER`, `REF_GATEWAY`, `REF_CONTRACTS`, `REF_ENERGY`, `REF_POS`, `REF_SUPPORT`, `REF_MESSENGER` (a
    commit or a branch, e.g. `main`). With `--src DIR`, it uses checkouts you already have.
 2. **The images:** the gateway (with the contracts' sources) and the Ledger (with averato_pq's NIF, built from source).

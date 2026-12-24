@@ -1,6 +1,10 @@
 # CI for averato_install (github.com/averato/averato_install): build and tests, no private data, licence files.
 name: ci
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1"     # every Monday: the pinned versions must still install from GitHub
 permissions: { contents: read }
 jobs:
   syntax:

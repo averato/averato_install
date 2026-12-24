@@ -25,12 +25,13 @@ STATE=${AVERATO_STATE:-$HERE/state}
 SRC=""
 PARTS=${AVERATO_PARTS:-}
 # The published versions this installer was tested with (override with REF_<PART>=<commit or branch>):
-REFS_LEDGER=${REF_LEDGER:-ff0fa219c56d1d2d8faced0d1964f31d76c0082c}
+REFS_LEDGER=${REF_LEDGER:-575e4cdb6bbfbdbc6ce2d82789d16949c329254c}
 REFS_GATEWAY=${REF_GATEWAY:-45651565da9f7c98323dd40caa7adc13feb56e85}
-REFS_CONTRACTS=${REF_CONTRACTS:-3b79c3874503d851e48a9e708192c113aec4bb0c}
+REFS_CONTRACTS=${REF_CONTRACTS:-7a742516cb28203709030fc308f731fe119ba8e8}
 REFS_ENERGY=${REF_ENERGY:-a1e0c18d3417cd482b6fcb2f45d903dfafc24c37}
 REFS_POS=${REF_POS:-6aac4e5bb8894f022627df7c37d97ca14eb22924}
 REFS_SUPPORT=${REF_SUPPORT:-b65a2f611b20f7d8e5d43639c4b646f26fc8a76e}
+REFS_MESSENGER=${REF_MESSENGER:-4ebf64e23082710d08bb6cc2ef095ad9b2019e4b}
 
 say() { printf '\033[1m==> %s\033[0m\n' "$*"; }
 die() { printf 'install: %s\n' "$*" >&2; exit 1; }
@@ -64,7 +65,7 @@ sources() {
   has energy && repos="$repos averato_energy:$REFS_ENERGY"
   has pos && repos="$repos averato_pos:$REFS_POS"
   has support && repos="$repos averato_support:$REFS_SUPPORT"
-  has messenger && repos="$repos averato_payment_messenger:${REF_MESSENGER:-main}"
+  has messenger && repos="$repos averato_payment_messenger:$REFS_MESSENGER"
   if [ -n "$SRC" ]; then
     for pair in $repos; do [ -d "$SRC/${pair%%:*}" ] || die "$SRC/${pair%%:*} is missing"; done
     return
